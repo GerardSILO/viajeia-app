@@ -1,0 +1,7 @@
+flask
+flask-cors
+flask-limiter
+google-genai
+python-dotenv
+gunicorn
+requests
