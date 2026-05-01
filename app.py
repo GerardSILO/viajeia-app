@@ -11,6 +11,7 @@ from flask_limiter.util import get_remote_address
 from google import genai
 from google.genai import types
 from dotenv import load_dotenv
+import requests as http_client
 
 load_dotenv()
 
@@ -82,6 +83,35 @@ def inicializar_db():
 
 
 inicializar_db()
+
+
+def buscar_clima(destino: str) -> str:
+    """Consulta el clima actual de un destino turistico por nombre de ciudad."""
+    try:
+        geo = http_client.get(
+            "https://geocoding-api.open-meteo.com/v1/search",
+            params={"name": destino, "count": 1, "language": "es"},
+            timeout=5,
+        ).json()
+        if not geo.get("results"):
+            return f"No encontre datos de clima para {destino}."
+        r = geo["results"][0]
+        lat, lon, nombre = r["latitude"], r["longitude"], r["name"]
+        clima = http_client.get(
+            "https://api.open-meteo.com/v1/forecast",
+            params={
+                "latitude": lat,
+                "longitude": lon,
+                "current": "temperature_2m,precipitation,weathercode",
+                "timezone": "auto",
+            },
+            timeout=5,
+        ).json()
+        c = clima["current"]
+        logger.info("buscar_clima llamada — destino=%s temp=%s", nombre, c["temperature_2m"])
+        return f"Clima actual en {nombre}: {c['temperature_2m']}C, precipitacion {c['precipitation']}mm."
+    except Exception as e:
+        return f"No pude obtener el clima en este momento: {str(e)}"
 
 
 def construir_prompt(datos):
@@ -242,6 +272,10 @@ def chat():
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM_PROMPT,
                 temperature=0.7,
+                tools=[buscar_clima],
+                automatic_function_calling=types.AutomaticFunctionCallingConfig(
+                    disable=False
+                ),
             ),
         )
         return jsonify({"respuesta": sanitizar(response.text), "error": None})
