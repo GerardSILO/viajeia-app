@@ -4,7 +4,7 @@ import json
 import html
 import logging
 from datetime import datetime
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -128,6 +128,11 @@ def construir_prompt_compacto(datos):
     return f"""Viaje a {datos['destino']}, {datos['fecha_inicio']} al {datos['fecha_fin']}, {datos['viajeros']} persona(s), presupuesto {datos['presupuesto']}, tipo {datos['tipo_viaje']}.
 
 Responde en Markdown con estas secciones: Resumen del viaje, Itinerario día a día (3 días), Consejos de vuelos, Consejos de hospedaje, Tips locales."""
+
+
+@app.route("/")
+def index():
+    return send_from_directory(".", "index.html")
 
 
 @app.route("/api/health", methods=["GET"])
