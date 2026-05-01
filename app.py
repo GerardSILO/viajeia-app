@@ -20,7 +20,6 @@ logging.basicConfig(
     datefmt="%Y-%m-%d %H:%M:%S",
     handlers=[
         logging.StreamHandler(),
-        logging.FileHandler("viajeia.log"),
     ],
 )
 logger = logging.getLogger("viajeia")
