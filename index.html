@@ -595,13 +595,18 @@
       </div>`;
     chatHist.scrollTop = chatHist.scrollHeight;
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 45000);
+
     try {
       const response = await fetch(`${BACKEND_URL}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ historial, mensaje }),
+        signal: controller.signal,
       });
 
+      clearTimeout(timeoutId);
       const json = await response.json();
       document.getElementById(spinnerId)?.remove();
 
@@ -617,8 +622,12 @@
       historial.push({ role: "model", content: json.respuesta });
 
     } catch (err) {
+      clearTimeout(timeoutId);
       document.getElementById(spinnerId)?.remove();
-      agregarBurbuja(chatHist, "asistente", "⚠️ No se pudo conectar con el servidor.");
+      const msg = err.name === "AbortError"
+        ? "⚠️ La respuesta tardó demasiado. El agente puede estar consultando datos externos, intenta de nuevo."
+        : "⚠️ No se pudo conectar con el servidor.";
+      agregarBurbuja(chatHist, "asistente", msg);
     } finally {
       btnChat.disabled = false;
       input.focus();
